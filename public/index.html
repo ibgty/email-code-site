@@ -1,40 +1,112 @@
 <!DOCTYPE html>
-<html lang="zh">
+<html lang="zh-CN">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>验证码获取</title>
+    <title>邮箱验证码查询</title>
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
     <div class="container">
-        <h1>📬 小苹果邮件助手</h1>
-        <p>点击按钮获取你预先配置邮箱的最新验证码</p>
-        <input type="email" id="emailInput" placeholder="这里输入邮箱其实没用（演示）" />
-        <button onclick="getCode()">获取验证码</button>
-        <div id="result" class="result-box"></div>
+        <h1>📬 小苹果邮件验证码查询</h1>
+        <p>输入已授权的邮箱，获取最新的验证码</p>
+
+        <div class="input-group">
+            <input type="email" id="emailInput" placeholder="请输入邮箱地址" autofocus>
+            <button id="queryBtn">🔍 查询验证码</button>
+        </div>
+
+        <div id="statusArea" class="status-box hidden"></div>
+
+        <div id="resultCard" class="result-card hidden">
+            <div class="result-header">✅ 验证码</div>
+            <div class="code-display" id="codeDisplay"></div>
+            <div class="mail-info">
+                <span>发件人：</span><span id="fromDisplay"></span>
+                <span>主题：</span><span id="subjectDisplay"></span>
+            </div>
+            <button id="copyBtn" class="copy-btn">📋 复制验证码</button>
+        </div>
+
+        <p class="footer-note">管理员可在服务器上编辑 accounts.txt 添加授权邮箱</p>
     </div>
 
     <script>
-        async function getCode() {
-            const resultDiv = document.getElementById('result');
-            resultDiv.textContent = '正在查询...';
-            resultDiv.className = 'result-box loading';
+        const emailInput = document.getElementById('emailInput');
+        const queryBtn = document.getElementById('queryBtn');
+        const statusArea = document.getElementById('statusArea');
+        const resultCard = document.getElementById('resultCard');
+        const codeDisplay = document.getElementById('codeDisplay');
+        const fromDisplay = document.getElementById('fromDisplay');
+        const subjectDisplay = document.getElementById('subjectDisplay');
+        const copyBtn = document.getElementById('copyBtn');
+
+        function showStatus(message, type = 'info') {
+            statusArea.textContent = message;
+            statusArea.className = `status-box ${type}`;
+            statusArea.classList.remove('hidden');
+        }
+
+        function hideStatus() {
+            statusArea.classList.add('hidden');
+        }
+
+        function showResult(code, from, subject) {
+            codeDisplay.textContent = code;
+            fromDisplay.textContent = from || '未知';
+            subjectDisplay.textContent = subject || '无主题';
+            resultCard.classList.remove('hidden');
+            hideStatus();
+        }
+
+        function hideResult() {
+            resultCard.classList.add('hidden');
+        }
+
+        async function queryCode() {
+            const email = emailInput.value.trim();
+            if (!email) {
+                showStatus('请输入邮箱地址', 'error');
+                return;
+            }
+
+            // 重置界面
+            hideResult();
+            showStatus('正在查询……', 'loading');
+            queryBtn.disabled = true;
+
             try {
-                const res = await fetch('/api/get-code');
+                const res = await fetch(`/api/get-code?email=${encodeURIComponent(email)}`);
                 const data = await res.json();
+
                 if (data.success) {
-                    resultDiv.innerHTML = `✅ 验证码：<strong>${data.code}</strong><br>发件人：${data.from}`;
-                    resultDiv.className = 'result-box success';
+                    showResult(data.code, data.from, data.subject);
                 } else {
-                    resultDiv.textContent = '❌ ' + data.message;
-                    resultDiv.className = 'result-box error';
+                    showStatus(data.message || '查询失败', 'error');
                 }
             } catch (err) {
-                resultDiv.textContent = '❌ 网络错误，请稍后再试';
-                resultDiv.className = 'result-box error';
+                showStatus('网络异常，请检查网络连接', 'error');
+            } finally {
+                queryBtn.disabled = false;
             }
         }
+
+        // 绑定事件
+        queryBtn.addEventListener('click', queryCode);
+        emailInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') queryCode();
+        });
+
+        // 复制验证码
+        copyBtn.addEventListener('click', () => {
+            const code = codeDisplay.textContent;
+            if (!code) return;
+            navigator.clipboard.writeText(code).then(() => {
+                showStatus('验证码已复制到剪贴板', 'success');
+            }).catch(() => {
+                showStatus('复制失败，请手动复制', 'error');
+            });
+        });
     </script>
 </body>
 </html>
