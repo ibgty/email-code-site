@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>验证码获取</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <h1>📬 小苹果邮件助手</h1>
+        <p>点击按钮获取你预先配置邮箱的最新验证码</p>
+        <input type="email" id="emailInput" placeholder="这里输入邮箱其实没用（演示）" />
+        <button onclick="getCode()">获取验证码</button>
+        <div id="result" class="result-box"></div>
+    </div>
+
+    <script>
+        async function getCode() {
+            const resultDiv = document.getElementById('result');
+            resultDiv.textContent = '正在查询...';
+            resultDiv.className = 'result-box loading';
+            try {
+                const res = await fetch('/api/get-code');
+                const data = await res.json();
+                if (data.success) {
+                    resultDiv.innerHTML = `✅ 验证码：<strong>${data.code}</strong><br>发件人：${data.from}`;
+                    resultDiv.className = 'result-box success';
+                } else {
+                    resultDiv.textContent = '❌ ' + data.message;
+                    resultDiv.className = 'result-box error';
+                }
+            } catch (err) {
+                resultDiv.textContent = '❌ 网络错误，请稍后再试';
+                resultDiv.className = 'result-box error';
+            }
+        }
+    </script>
+</body>
+</html>
